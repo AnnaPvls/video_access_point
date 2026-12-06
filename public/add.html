@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Додати відео</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="vap-nav">
+  <div class="container d-flex justify-content-between align-items-center py-3">
+    <a href="index.html" class="vap-logo">Video<span>Access</span></a>
+    <div class="d-flex gap-2 align-items-center" id="navRight"></div>
+  </div>
+</nav>
+
+<main class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+      <div class="vap-card p-4 p-md-5 fade-up">
+        <h1 class="h3 mb-1">Нове відео</h1>
+        <p class="text-secondary mb-4">Кинь посилання на ролик, який варто глянути.</p>
+
+        <form id="addForm" class="row g-3" novalidate>
+          <div class="col-12">
+            <label class="form-label">Назва</label>
+            <input class="form-control vap-input" name="title" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Посилання</label>
+            <input class="form-control vap-input" name="url" placeholder="https://www.youtube.com/watch?v=..." required>
+            <div class="form-text text-secondary">З YouTube прев'ю підтягнеться саме.</div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Жанри (можна кілька)</label>
+            <div class="d-flex flex-wrap gap-3" id="genresBox"></div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Опис, коротко</label>
+            <textarea class="form-control vap-input" name="description" rows="3"></textarea>
+          </div>
+          <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+            <a href="/" class="text-secondary small">← До стрічки</a>
+            <button class="btn btn-accent px-4" type="submit">Опублікувати</button>
+          </div>
+          <div class="col-12 small" id="addMsg"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script>
+let boxes = '';
+for (const g of GENRES) {
+  boxes += '<label class="form-check"><input class="form-check-input" type="checkbox" name="genres" value="' + g + '"> <span class="form-check-label">' + g + '</span></label>';
+}
+document.getElementById('genresBox').innerHTML = boxes;
+document.getElementById('addForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const form = e.target;
+  const fd = new FormData(form);
+  const msg = document.getElementById('addMsg');
+  const genres = Array.from(form.querySelectorAll('input[name=genres]:checked')).map(x => x.value);
+  if (!genres.length) {
+    msg.className = 'col-12 small text-danger';
+    msg.textContent = 'Познач хоча б один жанр';
+    return;
+  }
+  try {
+    await api('/api/videos', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: fd.get('title'),
+        description: fd.get('description'),
+        genres: genres,
+        url: fd.get('url')
+      })
+    });
+    msg.className = 'col-12 small text-success';
+    msg.textContent = 'Додано! Вертаємось до стрічки...';
+    setTimeout(() => { location.href = '/'; }, 600);
+  } 
+  catch (err) {
+    if (err.status === 401) { location.href = '/login.html'; return; }
+    msg.className = 'col-12 small text-danger';
+    msg.textContent = err.message;
+  }
+});
+</script>
+</body>
+</html>
